@@ -20,6 +20,7 @@ import (
 	"github.com/hanwen/go-fuse/v2/fuse"
 	odfs "github.com/jstaf/onedriver/fs"
 	"github.com/jstaf/onedriver/fs/graph"
+	"github.com/jstaf/onedriver/ui/pins"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -190,6 +191,19 @@ func TestPinnedFoldersWorkOffline(t *testing.T) {
 		xattr(filepath.Join(mnt, "other.txt"), odfs.XattrStatus))
 	assert.Equal(t, syscall.EBUSY,
 		syscall.Setxattr(filepath.Join(docs, "a.txt"), odfs.XattrPinned, []byte("0"), 0))
+
+	listed, err := pins.List(mnt)
+	require.NoError(t, err)
+	assert.Equal(t, []pins.Folder{{Path: docs, Name: "Documents", Status: "2 of 2 files available offline"}}, listed)
+	assert.True(t, pins.Contains(mnt, docs))
+	assert.False(t, pins.Contains(mnt, filepath.Dir(mnt)))
+	require.NoError(t, pins.Remove(docs))
+	listed, err = pins.List(mnt)
+	require.NoError(t, err)
+	assert.Empty(t, listed)
+	_, err = pins.List(t.TempDir())
+	assert.Equal(t, pins.ErrNotRunning, err)
+	require.NoError(t, pins.Add(docs))
 
 	// changes made on the server are downloaded again, new files included
 	d.add("a", "docs", "a.txt", text("first file, edited on the web"))

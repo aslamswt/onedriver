@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -140,6 +141,27 @@ func (f *Filesystem) Unpin(id string) error {
 	delete(f.pins.pins, id)
 	f.pins.Unlock()
 	return nil
+}
+
+// PinnedPaths returns the paths of the pinned items, relative to the root of
+// the drive. The root itself is "/".
+func (f *Filesystem) PinnedPaths() []string {
+	paths := make([]string, 0)
+	for _, id := range f.pins.ids() {
+		var names []string
+		seen := make(map[string]bool)
+		inode := f.GetID(id)
+		for inode != nil && inode.ID() != f.root && !seen[inode.ID()] {
+			seen[inode.ID()] = true
+			names = append([]string{inode.Name()}, names...)
+			inode = f.GetID(inode.ParentID())
+		}
+		if inode != nil {
+			paths = append(paths, "/"+strings.Join(names, "/"))
+		}
+	}
+	sort.Strings(paths)
+	return paths
 }
 
 // PinLoop downloads pinned items. It should be run as a goroutine.

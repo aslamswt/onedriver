@@ -433,9 +433,17 @@ func newMountRow(config common.Config, mount string) (*gtk.ListBoxRow, *gtk.Swit
 	popover.Add(popoverBox)
 	popover.SetPosition(gtk.POS_BOTTOM)
 
+	offlineBtn, _ := gtk.ButtonNewWithLabel("Offline folders")
+	offlineBtn.SetTooltipText("Choose folders to keep available without a network")
+	offlineBtn.SetVAlign(gtk.ALIGN_CENTER)
+	offlineBtn.Connect("clicked", func() {
+		newPinsWindow(mount)
+	})
+
 	// add all widgets to row in the right order
 	box.PackEnd(mountpointSettingsBtn, false, false, 0)
 	box.PackEnd(mountToggle, false, false, 0)
+	box.PackEnd(offlineBtn, false, false, 5)
 
 	// name is used by "row-activated" callback
 	row.SetName(mount)

@@ -47,7 +47,7 @@ subfolders, and keep it up to date:
     onedriver --unpin ~/OneDrive/Documents
 
 Downloads happen in the background, and pins are remembered across restarts.
-Unpinning keeps what was already downloaded. Files are still read-only while
+You can also manage them with the "Offline folders" button in\nonedriver-launcher. Unpinning keeps what was already downloaded. Files are still read-only while
 offline.
 
 ## Key features

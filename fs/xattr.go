@@ -4,8 +4,10 @@ package fs
 //
 //   user.onedriver.pinned  write "1" to keep a file or folder offline, "0" to stop
 //   user.onedriver.status  how much of the item is available offline (read only)
+//   user.onedriver.pins    on the mountpoint: one pinned path per line (read only)
 
 import (
+	"strings"
 	"syscall"
 
 	"github.com/hanwen/go-fuse/v2/fuse"
@@ -16,6 +18,8 @@ const (
 	XattrPinned = "user.onedriver.pinned"
 	// XattrStatus is the attribute that reports offline availability
 	XattrStatus = "user.onedriver.status"
+	// XattrPins is the attribute on the mountpoint that lists pinned items
+	XattrPins = "user.onedriver.pins"
 )
 
 func copyXattr(value []byte, dest []byte) (uint32, fuse.Status) {
@@ -30,12 +34,18 @@ func copyXattr(value []byte, dest []byte) (uint32, fuse.Status) {
 
 // GetXAttr reads an extended attribute.
 func (f *Filesystem) GetXAttr(cancel <-chan struct{}, in *fuse.InHeader, attr string, dest []byte) (uint32, fuse.Status) {
-	if attr != XattrPinned && attr != XattrStatus {
+	if attr != XattrPinned && attr != XattrStatus && attr != XattrPins {
 		return 0, fuse.ENOATTR
 	}
 	inode := f.GetNodeID(in.NodeId)
 	if inode == nil {
 		return 0, fuse.ENOENT
+	}
+	if attr == XattrPins {
+		if inode.ID() != f.root {
+			return 0, fuse.ENOATTR
+		}
+		return copyXattr([]byte(strings.Join(f.PinnedPaths(), "\n")), dest)
 	}
 	if attr == XattrStatus {
 		return copyXattr([]byte(f.PinStatus(inode)), dest)
